@@ -133,7 +133,7 @@ p{margin:0}
 .cum b .num{font-size:24px}
 .daycard .qa{padding:0 16px 14px;background:var(--plane);margin:0}
 .rday{display:block;font-weight:700;color:var(--ink)!important}
-.calcadd{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 16px;padding:12px 14px;border-radius:14px;background:var(--plane)}
+.calcadd{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 16px;padding:12px 14px;border-radius:14px;background:var(--plane)}
 .calcadd>span{grid-column:1/-1;font-weight:700}
 .calcadd .btn{background:var(--bg)}
 .rl.sub{grid-template-columns:minmax(0,1fr) auto auto;align-items:center}
@@ -399,7 +399,7 @@ img{max-width:100%}
       <div class="chips" id="fPre"><button type="button" data-pre="all">كل النافذة</button><button type="button" data-pre="week">آخر 7 أيام</button><button type="button" data-pre="today">اليوم بس</button></div>
       <div class="dates"><label>من<input class="inp" type="date" id="fFrom"></label><label>لـ<input class="inp" type="date" id="fTo"></label></div>
     </div>
-    <div class="calcadd"><span>سجّل للحساب:</span><button type="button" class="btn ghost sm" data-a="cadv">+ سلفة</button><button type="button" class="btn ghost sm" data-a="cpur">+ أغراض</button><button type="button" class="btn ghost sm" data-a="cpay">+ دفعة</button></div>
+    <div class="calcadd"><span>سجّل للحساب:</span><button type="button" class="btn ghost sm" data-a="cadv">+ سلفة</button><button type="button" class="btn ghost sm" data-a="cpur">+ أغراض</button><button type="button" class="btn ghost sm" data-a="cpay">+ دفعة</button><button type="button" class="btn ghost sm" data-a="ccarry">+ رصيد سابق</button></div>
     <div id="hero"></div>
     <div id="rcs" class="rcs"></div>
     </div>
@@ -448,7 +448,7 @@ const KL={adv:'سلفة',pur:'أغراض',pay:'دفعة',carry:'رصيد ساب�
 const ROLES=['معلّم','عامل','مساعد','حدّاد','نجّار','بلّيط','دهّين','كهربائي'];
 const OFFS=[['','بدون'],['5','الجمعة'],['6','السبت'],['0','الأحد']];
 const CURS=['₪','د.أ','$'];
-const BASE={wage:[100,150,200,250,300,350,400],ot:[25,50,75,100],adv:[50,100,150,200,250,300,350,400,450,500],pur:[10,20,30,40,50,100,150,200],pay:[100,200,300,500,1000,1500,2000]};
+const BASE={wage:[100,150,200,250,300,350,400],ot:[25,50,75,100],adv:[50,100,150,200,250,300,350,400,450,500],pur:[10,20,30,40,50,100,150,200],pay:[100,200,300,500,1000,1500,2000],carry:[500,1000,1500,2000,3000,5000]};
 const DEF={cur:'₪',off:'5',chips:{},items:['دخان','غدا','قهوة','مواصلات','رصيد جوال']};
 const S={db:null,ai:null,dict:null,workers:[],set:{...DEF},wins:[],winId:null,days:{},srv:{},unlock:false,tx:[],tab:'today',date:TODAY(),f:{who:'all',from:'',to:''},sheet:null,undo:null,arm:null,gotW:false,gotWin:false,winFresh:false,slow:false,nodb:false,ro:false,err:'',open:new Set(),gone:new Set()};
 const mt=(n,sg)=>{n=r2(n);return(n<0?'-':sg&&n>0?'+':'')+fmt(n)+' '+(S.set.cur||'₪')};
@@ -478,9 +478,9 @@ const calc=(w,from,to)=>calcD(S.days,S.tx,w,from,to);
 function sumOf(D,X){const T={lah:0,alei:0,net:0,pay:0,rem:0,n:0},ids=new Set();for(const k in D)if(D[k].w)ids.add(D[k].w);X.forEach(t=>ids.add(t.w));for(const id of ids){const c=calcD(D,X,id);if(!hasAny(c))continue;T.n++;T.lah+=c.lah;T.alei+=c.alei;T.net+=c.net;T.pay+=c.payS;T.rem+=c.rem}for(const k in T)T[k]=r2(T[k]);return T}
 function calcD(D,X,w,from,to){
   const inR=d=>(!from||d>=from)&&(!to||d<=to);
-  const r={days:0,wageG:{},work:0,ot:0,otG:{},otPay:0,adv:[],pur:[],pay:[],carry:0,out:0};
+  const r={days:0,wageG:{},work:0,ot:0,otG:{},otPay:0,adv:[],pur:[],pay:[],carry:0,carryL:[],out:0};
   for(const k in D){const x=D[k];if(x.w!==w||!inR(x.d))continue;const s=+x.s||0;if(s>0){const g=+x.wage||0;r.days+=s;r.wageG[g]=(r.wageG[g]||0)+s;r.work+=s*g}const o=+x.ot||0;if(o>0){const g=+x.rate||0;r.ot+=o;r.otG[g]=(r.otG[g]||0)+o;r.otPay+=o*g}}
-  for(const t of X){if(t.w!==w||!inR(t.d))continue;const a=+t.a||0;if(t.k==='adv')r.adv.push(t);else if(t.k==='pur')r.pur.push(t);else if(t.k==='pay')r.pay.push(t);else if(t.k==='carry')r.carry+=a;else if(t.k==='out')r.out+=a}
+  for(const t of X){if(t.w!==w||!inR(t.d))continue;const a=+t.a||0;if(t.k==='adv')r.adv.push(t);else if(t.k==='pur')r.pur.push(t);else if(t.k==='pay')r.pay.push(t);else if(t.k==='carry'){r.carry+=a;r.carryL.push(t)}else if(t.k==='out')r.out+=a}
   const sum=l=>l.reduce((s,t)=>s+(+t.a||0),0);
   r.advS=sum(r.adv);r.purS=sum(r.pur);r.payS=sum(r.pay);
   r.lah=r.work+r.otPay+Math.max(r.carry,0);
@@ -534,6 +534,7 @@ function pickWin(){if(S.winId)return;const l=[...S.wins].sort((a,b)=>(b.num||0)-
 function ensureWin(){if(S.winId)return S.winId;if(!S.winFresh&&!S.wins.length){toast('لحظة، الدفتر لسا بيفتح');return null}
   const id=newId('windows'),num=Math.max(0,...S.wins.map(w=>+w.num||0))+1,t=TODAY(),body={name:'نافذة '+num,num,start:S.date<t?S.date:t,closed:false,createdAt:Date.now()};
   put('windows/'+id,'set',body,'نافذة جديدة: '+body.name);openWin(id,true);return id}
+const startD=()=>win()?.start||(S.date<TODAY()?S.date:TODAY());
 const stTxt=s=>+s===1?'اشتغل':+s===0.5?'نص يوم':'ما اشتغل';
 function setDay(w,d,patch){if(!canEdit())return;const wid=ensureWin();if(!wid)return;const id=dk(w,d),W=wk(w)||{};
   const cur=(wid===S.winId?S.days[id]:null)||{w,d,s:null,ot:0,note:''};
@@ -645,15 +646,16 @@ function renderCalc(){if(S.wv&&wk(S.wv)&&!S.gone.has(S.wv)){$('#calcList').hidde
   $('#hero').innerHTML=list.length?`<div class="hero"><div class="hmain"><small>${who}، من ${esc(dmid(F))} لـ ${esc(dmid(Tt))}</small><b>${M(T.rem)}</b><span>${T.rem<0?'عليهم':'الباقي إلهم'}</span></div><div><small>إلهم</small>${M(T.lah)}</div><div class="m"><small>عليهم</small>${M(-T.alei)}</div><div class="m"><small>قبضوا</small>${M(-T.pay)}</div></div>${S.f.who==='all'?`<div class="rca">${S.dl?'<button type="button" class="btn yel" data-a="imgAll">صورة لكل العمال</button>':''}<a class="btn ghost" href="https://wa.me/?text=${allTxt}" target="_blank" rel="noopener">نص واتساب للكل</a><button type="button" class="btn ghost" data-a="copyAll">نسخ</button></div>`:''}`:'';
   $('#rcs').innerHTML=list.length?list.map(({w,c})=>receipt(w,c,F,Tt)).join(''):`<div class="empty"><h2>ما في إشي بهالمدة</h2><p>جرّب مدة ثانية، أو سجّل أيام من صفحة اليوم.</p></div>`}
 function dl(label,arr,key,minus=true){if(!arr.length)return'';const s=arr.reduce((a,t)=>a+(+t.a||0),0);return `<details data-k="${esc(key)}"${S.open.has(key)?' open':''}><summary class="rl${minus?' m':''}"><span>${label} (${arr.length})</span>${M(-s)}</summary>${[...arr].sort((a,b)=>a.d<b.d?-1:1).map(t=>`<div class="rl sub"><span>${esc(dsh(t.d))}${t.n?' – '+esc(t.n):''}</span>${M(-t.a)}<button type="button" class="xdel${S.arm==='x'+t.id?' arm':''}" data-del2="${esc(t.id)}" aria-label="احذف">${S.arm==='x'+t.id?'احذف؟':'×'}</button></div>`).join('')}</details>`}
+function dlc(label,arr,key,minus=false){if(!arr.length)return'';const s=arr.reduce((a,t)=>a+(+t.a||0),0);return `<details data-k="${esc(key)}"${S.open.has(key)?' open':''}><summary class="rl${minus?' m':''}"><span>${label}${arr.length>1?' ('+arr.length+')':''}</span>${M(s)}</summary>${[...arr].sort((a,b)=>a.d<b.d?-1:1).map(t=>`<div class="rl sub"><span>${esc(dsh(t.d))}${t.n?' – '+esc(t.n):''}</span>${M(+t.a)}<button type="button" class="xdel${S.arm==='x'+t.id?' arm':''}" data-del2="${esc(t.id)}" aria-label="احذف">${S.arm==='x'+t.id?'احذف؟':'×'}</button></div>`).join('')}</details>`}
 function receipt(w,c,from,to){const id=esc(w.id),L=(a,b,cls='')=>`<div class="rl ${cls}"><span>${a}</span>${b}</div>`;
   let h=`<article class="rc"><header><span class="av" aria-hidden="true">${esc(ini(w.name))}</span><div class="rch"><b>${esc(w.name)}</b><small>من ${esc(dsh(from))} لـ ${esc(dsh(to))}${w.role?'، '+esc(w.role):''}</small></div><button type="button" class="btn ghost sm edt" data-wv="${id}">${PEN}تعديل</button></header>`;
   const wg=Object.entries(c.wageG);if(!wg.length)h+=L('ما اشتغل بهالمدة',M(0),'mute');
   wg.forEach(([g,n])=>{h+=L(`شغل ${nD(n)} × ${esc(mt(+g))}`,M(n*g))});
   Object.entries(c.otG).forEach(([g,n])=>{h+=L(`إضافي ${nH(n)} × ${esc(mt(+g))}`,M(n*g))});
-  if(c.carry>0)h+=L('رصيد سابق إله',M(c.carry));
+  if(c.carry>0)h+=dlc('رصيد سابق إله',c.carryL,w.id+'c');
   h+=L('إله',M(c.lah),'sum');
   h+=dl('سلف',c.adv,w.id+'a')+dl('أغراض',c.pur,w.id+'p');
-  if(c.carry<0)h+=L('رصيد سابق عليه',M(c.carry),'m');
+  if(c.carry<0)h+=dlc('رصيد سابق عليه',c.carryL,w.id+'c',true);
   h+=L('عليه',M(-c.alei),'sum m');
   h+=L(c.net<0?'الصافي عليه':'الصافي إله',M(c.net),'net');
   if(c.pay.length||c.out){h+=dl('قبض',c.pay,w.id+'y');if(c.out)h+=L('انتقل للنافذة الجاية',M(-c.out),'m');h+=L(c.rem<0?'الباقي عليه':'الباقي إله',M(c.rem),'net')}
@@ -687,7 +689,7 @@ function amtClick(b){const bx=b.closest('.amt'),slot=bx.dataset.slot,sh=S.sheet;
   if(b.hasAttribute('data-kp')){sh.c[slot]=!sh.c[slot];if(sh.c[slot])sh.v[slot]='';renderSheet();return true}
   if(b.dataset.key){let v=sh.v[slot]||'';const k=b.dataset.key;if(k==='⌫')v=v.slice(0,-1);else if(v.length<7)v=(v+k).replace(/^0+(?=\d)/,'');sh.v[slot]=v;patchAmt(bx,slot);return true}
   return false}
-function openTx(k,w,o={}){if(!activeW().length){openWorker();return}if(!canEdit())return;openSheet({type:'tx',k,w:w||o.pick||'',fixedW:!!w,d:o.d||S.date,v:{a:''},c:{},item:'',n:'',newItem:false,back:o.back||null})}
+function openTx(k,w,o={}){if(!activeW().length){openWorker();return}if(!canEdit())return;openSheet({type:'tx',k,w:w||o.pick||'',fixedW:!!w,d:o.d||S.date,v:{a:''},c:{},item:'',n:'',newItem:false,sg:1,back:o.back||null})}
 /* ---------- worker calendar ---------- */
 const CWD=['سبت','أحد','إثنين','ثلاثاء','أربعاء','خميس','جمعة'];
 const PEN='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/></svg>';
@@ -732,21 +734,23 @@ function wdSave(){const sh=S.sheet;if(!sh||sh.type!=='wday')return;if(!wdDirty(s
   r.add.forEach(a=>addTx({w,d,k:a.k,a:a.a,n:a.n}));r.del.forEach(id=>delTx(id));
   const W=wk(w);if(W&&Object.keys(r.fixed).length)put('workers/'+w,'mrg',r.fixed,'تعديل '+W.name,{...strip(W),...r.fixed});
   closeSheet();toast('انحفظ التعديل ✓')}
+function sgUI(sh){return `<div class="seg3 two"><button type="button" data-sg="1" aria-pressed="${sh.sg!==-1}">إله</button><button type="button" data-sg="-1" aria-pressed="${sh.sg===-1}">عليه</button></div>`}
 function shTx(sh){const W=wk(sh.w);let h=`<div class="shh">${W?`<span class="av" aria-hidden="true">${esc(ini(W.name))}</span>`:''}<div><h2>${esc(KL[sh.k])}${W?' لـ '+esc(W.name):''}</h2><span class="dline">${esc(dlong(sh.d))}<span class="chg">غيّر التاريخ<input type="date" data-f="d" value="${sh.d}" aria-label="التاريخ"></span></span></div></div>`;
-  h+=`<div class="seg3">${['adv','pur','pay'].map(k=>`<button type="button" data-kind="${k}" aria-pressed="${sh.k===k}">${KL[k]}</button>`).join('')}</div>`;
+  if(sh.k==='carry')h+=`<p class="hint">مبلغ من قبل ما تبلّش بالتطبيق، عشان ما ترجع تسجّل كل يوم لحال. «إله» بينضاف لحسابه، «عليه» بينقص منه.</p>${sgUI(sh)}`;
+  else h+=`<div class="seg3">${['adv','pur','pay'].map(k=>`<button type="button" data-kind="${k}" aria-pressed="${sh.k===k}">${KL[k]}</button>`).join('')}</div>`;
   if(!sh.fixedW)h+=`<div class="lbl">العامل</div><div class="chips scrollx">${activeW().map(x=>`<button type="button" data-pw="${esc(x.id)}" aria-pressed="${sh.w===x.id}">${esc(x.name)}</button>`).join('')}</div>`;
   h+=amtUI('a',sh.k);
   if(sh.k==='pur')h+=`<div class="lbl">شو اشترى؟</div><div class="chips">${(S.set.items||[]).map(i=>`<button type="button" data-item="${esc(i)}" aria-pressed="${sh.item===i}">${esc(i)}</button>`).join('')}<button type="button" data-newitem aria-pressed="${sh.newItem}">غرض ثاني</button></div>${sh.newItem?`<input class="inp" data-f="item" value="${esc(sh.item)}" placeholder="اسم الغرض" autocomplete="off">`:''}`;
-  else h+=`<details class="nt"${sh.n?' open':''}><summary>ملاحظة (اختياري)</summary><input class="inp" data-f="n" value="${esc(sh.n)}" placeholder="${sh.k==='pay'?'مثلاً: دفعة من الحساب':'مثلاً: عشان الإيجار'}" autocomplete="off"></details>`;
-  return h+`<div class="sfoot"><button type="button" class="btn yel big" data-a="saveTx">احفظ ال${KL[sh.k]}</button></div>`}
+  else h+=`<details class="nt"${sh.n?' open':''}><summary>ملاحظة (اختياري)</summary><input class="inp" data-f="n" value="${esc(sh.n)}" placeholder="${sh.k==='pay'?'مثلاً: دفعة من الحساب':sh.k==='carry'?'مثلاً: حساب الشهر الماضي':'مثلاً: عشان الإيجار'}" autocomplete="off"></details>`;
+  return h+`<div class="sfoot"><button type="button" class="btn yel big" data-a="saveTx">${sh.k==='carry'?'احفظ الرصيد':'احفظ ال'+KL[sh.k]}</button></div>`}
 async function saveTx(){const sh=S.sheet,a=num(sh.v.a);if(!sh.w){toast('اختار العامل');return}if(!(a>0)){toast('اختار المبلغ');return}if(!canEdit())return;
-  const item=(sh.item||'').trim(),n=sh.k==='pur'?item:(sh.n||'').trim();
-  const dup=S.tx.some(t=>t.w===sh.w&&t.d===sh.d&&t.k===sh.k&&r2(t.a)===r2(a));
+  const item=(sh.item||'').trim(),n=sh.k==='pur'?item:((sh.n||'').trim()||(sh.k==='carry'?'من قبل التطبيق':'')),A=sh.k==='carry'&&sh.sg===-1?-a:a;
+  const dup=S.tx.some(t=>t.w===sh.w&&t.d===sh.d&&t.k===sh.k&&r2(t.a)===r2(A));
   if(dup&&sh.dupOk!==a){sh.dupOk=a;const f=$('#panel .sfoot');$('#panel .dupw')?.remove();if(f)f.insertAdjacentHTML('afterbegin',`<div class="warn dupw">في ${esc(KL[sh.k])} بنفس المبلغ ${esc(mt(a))} لـ ${esc(wName(sh.w))} بهاليوم. إذا هاي ثانية فعلاً، اكبس احفظ كمان مرة.</div>`);return}
   rememberChip(sh.k,a);if(sh.k==='pur'&&item&&!(S.set.items||[]).includes(item))saveSet({items:[...(S.set.items||[]),item].slice(-14)});
   if(sh.back?.dr){sh.back.dr.add.push({k:sh.k,a:r2(a),n});closeSheet();openSheet(sh.back);return}
-  closeSheet();if(sh.back)openSheet(sh.back);const r=await addTx({w:sh.w,d:sh.d,k:sh.k,a,n});
-  if(r)toast(`انحفظت ال${KL[sh.k]}: ${mt(a)}`,()=>delTx(r.id,r.wid))}
+  closeSheet();if(sh.back)openSheet(sh.back);const r=await addTx({w:sh.w,d:sh.d,k:sh.k,a:A,n});
+  if(r)toast(sh.k==='carry'?`انحفظ الرصيد: ${A<0?'عليه':'إله'} ${mt(a)}`:`انحفظت ال${KL[sh.k]}: ${mt(a)}`,()=>delTx(r.id,r.wid))}
 function dayWage(x,W){return(x&&(+x.s>0||x.wageSet)&&x.wage!=null)?+x.wage:+(W?.wage)||0}
 function dayRate(x,W){return(x&&(+x.ot>0||x.rateSet)&&x.rate!=null)?+x.rate:+(W?.rate)||0}
 function openRate(mode,w,o={}){if(!canEdit())return;const d=o.d||S.date,x=getDay(w,d),W=wk(w)||{};const v=mode==='wage'?dayWage(x,W):dayRate(x,W);openSheet({type:'rate',mode,w,d,v:{a:v?String(v):''},c:{},scope:'day',back:o.back||null})}
@@ -756,7 +760,7 @@ async function saveRate(){const sh=S.sheet,v=num(sh.v.a);if(!(v>=0)){toast('اخ
   if(sh.scope==='fixed'&&canW()){const W=wk(sh.w);put('workers/'+sh.w,'mrg',{[f]:v},(f==='wage'?'يومية ':'سعر ساعة ')+(W?.name||''),{...strip(W),[f]:v})}
   toast((sh.mode==='wage'?'اليومية ':'سعر الساعة ')+mt(v)+(sh.scope==='fixed'?'، ثابتة':'، لهاليوم'))}
 function openWorker(id){const W=id?wk(id):null;openSheet({type:'worker',id:id||'',name:W?.name||'',role:W?.role||'',phone:W?.phone||'',v:{wage:W?.wage?String(W.wage):'',ot:W?.rate?String(W.rate):''},c:{}})}
-function shWorker(sh){return `<h2>${sh.id?'تعديل العامل':'عامل جديد'}</h2><label class="fl">الاسم<input class="inp" data-f="name" value="${esc(sh.name)}" placeholder="مثلاً: محمد علي" autocomplete="off"></label><div class="lbl">شو بيشتغل؟ (اختياري)</div><div class="chips">${ROLES.map(r=>`<button type="button" data-role="${esc(r)}" aria-pressed="${sh.role===r}">${esc(r)}</button>`).join('')}</div><div class="lbl">اليومية</div>${amtUI('wage','wage')}<div class="lbl">سعر ساعة الإضافي</div>${amtUI('ot','ot')}<label class="fl">رقم الجوال للواتساب (اختياري، مع مفتاح الدولة)<input class="inp" data-f="phone" type="tel" inputmode="tel" dir="ltr" value="${esc(sh.phone)}" placeholder="+970 59 000 0000" autocomplete="off"></label><div class="sfoot">${sh.ask?`<div class="warn">غيّرت اليومية أو سعر الساعة، وفي أيام مسجّلة إله بهالنافذة على السعر القديم (${sh.ask}). شو بدك؟</div><button type="button" class="btn yel big" data-a="wsAll">طبّق السعر الجديد على أيامه بهالنافذة كمان</button><button type="button" class="btn ghost" data-a="wsNew">بس من هلّق وطالع</button>`:`<button type="button" class="btn yel big" data-a="saveWorker">احفظ العامل</button>`}${sh.id&&!sh.ask?`<button type="button" class="btn ghost" data-a="delAsk" style="color:var(--red)">${TRASH} حذف العامل</button>`:''}</div>`}
+function shWorker(sh){return `<h2>${sh.id?'تعديل العامل':'عامل جديد'}</h2><label class="fl">الاسم<input class="inp" data-f="name" value="${esc(sh.name)}" placeholder="مثلاً: محمد علي" autocomplete="off"></label><div class="lbl">شو بيشتغل؟ (اختياري)</div><div class="chips">${ROLES.map(r=>`<button type="button" data-role="${esc(r)}" aria-pressed="${sh.role===r}">${esc(r)}</button>`).join('')}</div><div class="lbl">اليومية</div>${amtUI('wage','wage')}<div class="lbl">سعر ساعة الإضافي</div>${amtUI('ot','ot')}<label class="fl">رقم الجوال للواتساب (اختياري، مع مفتاح الدولة)<input class="inp" data-f="phone" type="tel" inputmode="tel" dir="ltr" value="${esc(sh.phone)}" placeholder="+970 59 000 0000" autocomplete="off"></label>${sh.id?'':sh.cOpen?`<div class="lbl">حساب من قبل التطبيق</div>${sgUI(sh)}${amtUI('carry','carry')}`:'<button type="button" class="btn ghost" data-a="wCarry" style="margin-top:14px">+ إله أو عليه حساب من قبل؟</button>'}<div class="sfoot">${sh.ask?`<div class="warn">غيّرت اليومية أو سعر الساعة، وفي أيام مسجّلة إله بهالنافذة على السعر القديم (${sh.ask}). شو بدك؟</div><button type="button" class="btn yel big" data-a="wsAll">طبّق السعر الجديد على أيامه بهالنافذة كمان</button><button type="button" class="btn ghost" data-a="wsNew">بس من هلّق وطالع</button>`:`<button type="button" class="btn yel big" data-a="saveWorker">احفظ العامل</button>`}${sh.id&&!sh.ask?`<button type="button" class="btn ghost" data-a="delAsk" style="color:var(--red)">${TRASH} حذف العامل</button>`:''}</div>`}
 const TRASH='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>';
 function shDel(sh){const w=wk(sh.id);if(!w)return '<h2>العامل مش موجود</h2><div class="sfoot"></div>';const c=calc(w.id),n=esc(w.name);
   return `<div class="shh"><span class="av" aria-hidden="true">${esc(ini(w.name))}</span><div><h2>حذف ${n}؟</h2></div></div><p>رح ينحذف ${n} من الدفتر نهائياً، ومعه كل أيام شغله وإضافيه وسلفه وأغراضه ودفعاته بكل النوافذ. هالإشي ما بيرجع.</p>${c.rem>0?`<div class="warn">انتبه: إله ${M(c.rem)} بهالنافذة لسا ما قبضهم. إذا بدك صورة حسابه، اعملها قبل الحذف من صفحة الحساب.</div>`:c.rem<0?`<div class="warn">انتبه: عليه ${M(-c.rem)} بهالنافذة.</div>`:''}<div class="sfoot"><button type="button" class="btn red big" data-a="delYes">${TRASH} احذف ${n} نهائياً</button><button type="button" class="btn ghost" data-a="close">لا، رجوع</button></div>`}
@@ -778,7 +782,7 @@ async function saveWorker(mode){const sh=S.sheet,name=(sh.name||'').trim();if(!n
   const aff=W0&&!(Wn&&Wn.closed)?Object.values(S.days).filter(x=>x.w===sh.id&&((chW&&+x.s>0&&!x.wageSet&&+x.wage!==wage)||(chR&&+x.ot>0&&!x.rateSet&&+x.rate!==rate))):[];
   if(aff.length&&!mode){sh.ask=aff.length;renderSheet();$('#panel .sfoot')?.scrollIntoView({block:'end'});return}
   rememberChip('wage',wage);rememberChip('ot',rate);closeSheet();
-  try{if(sh.id)put('workers/'+sh.id,'mrg',body,'تعديل العامل '+body.name,{...strip(W0),...body});else put('workers/'+newId('workers'),'set',{...body,active:true,since:TODAY(),createdAt:Date.now()},'عامل جديد: '+body.name);
+  try{if(sh.id)put('workers/'+sh.id,'mrg',body,'تعديل العامل '+body.name,{...strip(W0),...body});else{const nid=newId('workers'),cv=sh.cOpen?num(sh.v.carry)||0:0;put('workers/'+nid,'set',{...body,active:true,since:TODAY(),createdAt:Date.now()},'عامل جديد: '+body.name);if(cv>0){rememberChip('carry',cv);await addTx({w:nid,d:startD(),k:'carry',a:sh.sg===-1?-cv:cv,n:'من قبل التطبيق'})}}
     if(mode==='all'){aff.forEach((x,i)=>{const p={};if(chW&&+x.s>0&&!x.wageSet)p.wage=wage;if(chR&&+x.ot>0&&!x.rateSet)p.rate=rate;setDay(sh.id,x.d,p,i*120)})}
     toast(sh.id?(mode==='all'?'انحفظ، واتعدّلت أيامه بهالنافذة':'انحفظ التعديل'):'انضاف '+first(name))}catch(e){fail(e)}}
 function shWins(){const l=[...S.wins].sort((a,b)=>(b.num||0)-(a.num||0));
@@ -786,7 +790,7 @@ function shWins(){const l=[...S.wins].sort((a,b)=>(b.num||0)-(a.num||0));
     return `<article class="wc${cur?' cur':''}"><div class="wch"><b>${esc(w.name)}</b><span class="tag${w.closed?'':' open'}">${w.closed?'مسكّرة':'مفتوحة'}</span></div><small>من ${rg.from?esc(dmid(rg.from)):'…'}${rg.to?' لـ '+esc(dmid(rg.to)):''}</small>${sm?`<div class="wcs"><span>${nW(sm.n||0)}</span><span>${(sm.rem||0)<0?'عليهم':'الباقي'} ${M(sm.rem||0)}</span></div>`:'<small>افتحها واكبس حفظ عشان يطلع ملخصها</small>'}<div class="wca">${cur?'<span class="here">إنت فيها هلّق</span>':`<button type="button" class="btn ink sm" data-openwin="${esc(w.id)}">افتحها</button>`}<button type="button" class="btn ghost sm" data-rename="${esc(w.id)}">غيّر الاسم</button></div></article>`}).join('')||'<p>لسا ما في نوافذ. أول ما تسجّل يوم بتنفتح «نافذة 1» لحالها.</p>'}</div>${acctHTML()}`}
 function acctHTML(){const u=window.__fb?.user;if(!u)return'';const n=OB.length;
   return `<div class="acct"><div class="lbl">نسخة احتياطية</div><p>ملف فيه كل الدفتر. احفظه أو ابعته لحالك على واتساب، وبترجّعه وقت ما بدك.</p><div class="rca"><button type="button" class="btn ghost" data-a="bkp">اعمل نسخة</button><label class="btn ghost">رجّع من نسخة<input type="file" id="rstFile" accept=".json,application/json" hidden></label></div>
-<div class="lbl">حسابك</div><p class="who" dir="ltr">${esc(u.email||u.name)}</p><p>كل حساب إله دفتر لحاله. على أي موبايل بتدخل بنفس الحساب، بتلاقي نفس الدفتر.</p><div class="rca"><button type="button" class="btn ghost" data-a="logout" style="color:var(--red)">${S.arm==='logout'?(n?'في '+n+' ما وصلوا النت وبيضيعوا. متأكد؟':'متأكد؟ اطلع'):'اطلع من الحساب'}</button></div><p class="ver">نسخة التطبيق: 1.0.0. الدفتر محمي بـ reCAPTCHA من Google.</p></div>`}
+<div class="lbl">حسابك</div><p class="who" dir="ltr">${esc(u.email||u.name)}</p><p>كل حساب إله دفتر لحاله. على أي موبايل بتدخل بنفس الحساب، بتلاقي نفس الدفتر.</p><div class="rca"><button type="button" class="btn ghost" data-a="logout" style="color:var(--red)">${S.arm==='logout'?(n?'في '+n+' ما وصلوا النت وبيضيعوا. متأكد؟':'متأكد؟ اطلع'):'اطلع من الحساب'}</button></div><p class="ver">نسخة التطبيق: 1.1.0. الدفتر محمي بـ reCAPTCHA من Google.</p></div>`}
 async function backup(){if(!S.dl||!window.__fb)return;toast('بجهّز النسخة…');
   try{const o=await window.__fb.exportAll();const blob=new Blob([JSON.stringify(o)],{type:'application/json'});const how=await S.dl.save({filename:'daftar-'+TODAY()+'.json',data:blob});if(how==='cancel'){$('#toast').hidden=true;return}toast(how==='shared'?'تمام':'انحفظت النسخة بالتنزيلات')}
   catch(e){toast('ما زبطت النسخة، جرّب كمان مرة')}}
@@ -828,6 +832,7 @@ function shAI(sh){let h=`<h2>اكتب بسرعة</h2><p>اكتب شو صار ب�
 function desc(a){const n=a.w?wName(a.w):'';
   if(a.type==='work')return `${n}: ${a.half?'نص يوم':'اشتغل'}، ${dlong(a.d)}${a.ot?'، و'+nH(a.ot)+' إضافي':''}${a.note?' ('+a.note+')':''}`;
   if(a.type==='bad')return `ما لقيت عامل اسمه «${a.name}»`;
+  if(a.type==='carry')return `${n}: رصيد سابق ${a.a<0?'عليه':'إله'} ${mt(Math.abs(a.a))}`;
   if(a.type==='total')return `حساب ${a.who==='all'?'كل العمال':wName(a.who)}${a.from?' من '+dmid(a.from):''}${a.to?' لـ '+dmid(a.to):''}`;
   return `${n}: ${KL[a.type]} ${mt(a.a)}، ${dsh(a.d)}${a.n?' ('+a.n+')':''}`}
 function aiPrompt(text){const t=TODAY();const ws=activeW().map(w=>({id:w.id,name:w.name,wage:+w.wage||0,rate:+w.rate||0}));
@@ -839,6 +844,7 @@ function aiPrompt(text){const t=TODAY();const ws=activeW().map(w=>({id:w.id,name
 {"type":"adv","worker":"<id>","date":"YYYY-MM-DD","amount":100,"note":""} = سلفة.
 {"type":"pur","worker":"<id>","date":"YYYY-MM-DD","amount":40,"note":"شو اشترى"} = أغراض أخذها وبتنخصم منه.
 {"type":"pay","worker":"<id>","date":"YYYY-MM-DD","amount":500,"note":""} = دفعة قبضها من حسابه.
+{"type":"carry","worker":"<id>","amount":1000,"owes":false,"note":""} = رصيد من قبل التطبيق (حساب قديم): owes=false يعني إله من قبل، owes=true يعني عليه من قبل. استعمله لما يقول "إله من قبل" أو "حسابه القديم" أو "بلّش من رصيد".
 {"type":"total","workers":["<id>"] أو "all","from":"YYYY-MM-DD" أو null,"to":"YYYY-MM-DD" أو null} = إذا سأل عن مجموع أو حساب أو قديش إله.
 قواعد: "الكل" أو "كلهم" = حركة لكل عامل. إذا ما ذكر تاريخ استعمل اليوم المفتوح. "مبارح" = التاريخ الحقيقي ناقص يوم. الأسماء ممكن تكون ناقصة أو بلهجة، اختار الأقرب. إذا الاسم مش موجود أبداً حط "worker":null و"name":"<الاسم>". ما تخترع مبالغ أو ساعات.
 رد بـ JSON بس بهالشكل: {"actions":[...],"reply":"جملة قصيرة باللهجة الفلسطينية عن شو فهمت"}
@@ -848,7 +854,8 @@ function cleanActs(res){const out=[],ids=new Set(S.workers.map(w=>w.id));for(con
   if(!ids.has(a.worker)){out.push({type:'bad',name:String(a.name||a.worker||'؟').slice(0,40)});continue}
   const d=isD(a.date)?a.date:S.date;
   if(t==='work')out.push({type:'work',w:a.worker,d,half:!!a.half,ot:Math.max(0,Math.min(16,r2(+a.ot||0))),note:String(a.note||'').slice(0,200)});
-  else if(['adv','pur','pay'].includes(t)&&+a.amount>0)out.push({type:t,w:a.worker,d,a:r2(+a.amount),n:String(a.note||'').slice(0,120)})}
+  else if(['adv','pur','pay'].includes(t)&&+a.amount>0)out.push({type:t,w:a.worker,d,a:r2(+a.amount),n:String(a.note||'').slice(0,120)});
+  else if(t==='carry'&&+a.amount>0)out.push({type:'carry',w:a.worker,d:startD(),a:r2(+a.amount)*(a.owes===true?-1:1),n:String(a.note||'من قبل التطبيق').slice(0,120)})}
   return out.map(a=>({...a,on:a.type!=='bad'&&a.type!=='total'}))}
 const aiErr=c=>({offline:'«اكتب بسرعة» بدها نت. باقي الدفتر شغّال عادي بدون نت',rate_limited:'كثير طلبات هلّق، جرّب بعد دقيقة',invalid_json:'ما فهمت منيح، جرّب كمان مرة',blocked:'الذكاء مش شغّال هلّق. ابعت صورة لهاي الرسالة'}[c]||'صار خطأ، جرّب كمان مرة');
 async function runAI(){const sh=S.sheet,t=(sh.text||'').trim();if(!t){toast('اكتب إشي أول');return}if(!activeW().length){toast('ضيف عمال أول');return}
@@ -945,6 +952,8 @@ function act(a){const sh=S.sheet;switch(a){
   case'none':setNone(S.date,!S.days['none_'+S.date]);break;
   case'latest':{const l=S.wins.filter(w=>!w.closed).sort((x,y)=>(y.num||0)-(x.num||0))[0];if(l)openWin(l.id);break}
   case'qadv':openTx('adv');break;case'qpur':openTx('pur');break;case'qpay':openTx('pay');break;
+  case'ccarry':openTx('carry','',{pick:S.f.who!=='all'?S.f.who:'',d:startD()});break;
+  case'wCarry':if(S.sheet){S.sheet.cOpen=true;S.sheet.sg=S.sheet.sg||1;renderSheet()}break;
   case'cadv':case'cpur':case'cpay':{const t=TODAY(),rg=winRange(),to=S.f.to||rg.to;openTx(a.slice(1),'',{pick:S.f.who!=='all'?S.f.who:'',d:to<t?to:t});break}
   case'saveTx':saveTx();break;case'saveRate':saveRate();break;case'saveWorker':saveWorker();break;
   case'delAsk':openSheet({type:'del',id:sh.id});break;
@@ -977,6 +986,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,[data-a]'
   if(d.wv){S.wv=d.wv;S.arm=null;render();window.scrollTo(0,0);return}
   if(d.wd&&S.wv){openWDay(S.wv,d.wd);return}
   if(sh&&b.closest('#panel')){
+    if(d.sg){sh.sg=+d.sg;renderSheet();return}
     if(d.kind){sh.k=d.kind;sh.v.a='';sh.c={};renderSheet();return}
     if(d.pw){sh.w=d.pw;renderSheet();return}
     if(d.item!==undefined){sh.item=sh.item===d.item?'':d.item;sh.newItem=false;renderSheet();return}
@@ -1034,7 +1044,7 @@ async function boot(){try{if(localStorage.getItem('daftar_fresh')==='1')S.winFre
 (window.__fbReady||Promise.resolve()).then(boot);
 }
 </script>
-<script type="module" src="fb.js?v=1.0.0"></script>
+<script type="module" src="fb.js?v=1.1.0"></script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
 </body>
 </html>
