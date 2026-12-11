@@ -565,7 +565,7 @@ function gate(){
   if(S.ro)return note('هالدفتر خاص','بس صاحب الدفتر واللي ضافهم كمحررين بيشوفوا حسابات العمال. اطلب منه يضيفك كمحرر.');
   if(!S.gotW||!S.gotWin)return S.err?note('الدفتر مش واصل هلّق','إذا هاي أول مرة بتفتحه على هالموبايل، شغّل النت. بعدها بيفتح بدونه.'):`<div class="loading"><span class="spin"></span><span>${S.slow?'لسا بنحاول نوصل للدفتر…':'بنفتح الدفتر…'}</span></div>`;
   return''}
-function render(){const g=gate();$('#gate').hidden=!g;if(g)$('#gate').innerHTML=g;
+function render(){syncHist();const g=gate();$('#gate').hidden=!g;if(g)$('#gate').innerHTML=g;
   for(const t of['today','calc','team'])$('#v-'+t).hidden=!!g||S.tab!==t;
   renderBand();if(g)return;
   if(S.tab==='today')renderToday();else if(S.tab==='calc')renderCalc();else renderTeam();
@@ -678,8 +678,8 @@ function renderTeam(){const ws=activeW();$('#tSub').textContent=ws.length?nW(ws.
   $('#setc').innerHTML=`<h3>الإعدادات</h3><div class="lbl">العملة</div><div class="chips">${CURS.map(c=>`<button type="button" data-cur="${esc(c)}" aria-pressed="${S.set.cur===c}">${esc(c)}</button>`).join('')}</div><div class="lbl">يوم العطلة (ما بيذكّرك فيه)</div><div class="chips">${OFFS.map(([v,l])=>`<button type="button" data-off="${v}" aria-pressed="${String(S.set.off??'')===v}">${l}</button>`).join('')}</div><div class="lbl">الأرقام والأغراض اللي ضفتها</div><button type="button" class="btn ghost sm" data-a="resetChips">رجّعهم للأصل</button>`}
 
 /* ---------- sheets ---------- */
-function openSheet(o){S.sheet=o;S.arm=null;renderSheet();$('#sheet').hidden=false;document.documentElement.classList.add('lock');const p=$('#panel');p.scrollTop=0}
-function closeSheet(){const sh=S.sheet;if(sh?.ctl)try{sh.ctl.abort()}catch(e){}if(S.dict&&S.dict.active())S.dict.stop().catch(()=>{});S.sheet=null;$('#sheet').hidden=true;document.documentElement.classList.remove('lock')}
+function openSheet(o){S.sheet=o;S.arm=null;renderSheet();$('#sheet').hidden=false;document.documentElement.classList.add('lock');const p=$('#panel');p.scrollTop=0;syncHist()}
+function closeSheet(){const sh=S.sheet;if(sh?.ctl)try{sh.ctl.abort()}catch(e){}if(S.dict&&S.dict.active())S.dict.stop().catch(()=>{});S.sheet=null;$('#sheet').hidden=true;document.documentElement.classList.remove('lock');syncHist()}
 function renderSheet(){const sh=S.sheet;if(!sh)return;const R={tx:shTx,rate:shRate,worker:shWorker,wins:shWins,newwin:shNew,rename:shRename,ai:shAI,copy:shCopy,del:shDel,wday:shWDay,ob:shOb,rst:shRst}[sh.type];$('#panel').innerHTML=(sh.type==='ob'&&held().length?'':'<button type="button" class="x" data-a="close" aria-label="سكّر">×</button>')+R(sh)}
 function amtUI(slot,kind){const sh=S.sheet,v=sh.v[slot]||'',c=!!sh.c[slot],n=num(v);
   return `<div class="amt" data-slot="${slot}"><div class="bigamt"><output>${v?esc(fmt(n||0)):'0'}</output><span>${esc(S.set.cur||'₪')}</span></div><div class="cg">${chipList(kind).map(x=>`<button type="button" data-amt="${x}" aria-pressed="${!c&&n===x}">${fmt(x)}</button>`).join('')}<button type="button" class="kpt" data-kp aria-pressed="${c}">رقم ثاني</button></div>${c?`<div class="kp">${['1','2','3','4','5','6','7','8','9','00','0','⌫'].map(k=>`<button type="button" data-key="${k}"${k==='⌫'?' aria-label="امسح"':''}>${k}</button>`).join('')}</div>`:''}</div>`}
@@ -790,7 +790,7 @@ function shWins(){const l=[...S.wins].sort((a,b)=>(b.num||0)-(a.num||0));
     return `<article class="wc${cur?' cur':''}"><div class="wch"><b>${esc(w.name)}</b><span class="tag${w.closed?'':' open'}">${w.closed?'مسكّرة':'مفتوحة'}</span></div><small>من ${rg.from?esc(dmid(rg.from)):'…'}${rg.to?' لـ '+esc(dmid(rg.to)):''}</small>${sm?`<div class="wcs"><span>${nW(sm.n||0)}</span><span>${(sm.rem||0)<0?'عليهم':'الباقي'} ${M(sm.rem||0)}</span></div>`:'<small>افتحها واكبس حفظ عشان يطلع ملخصها</small>'}<div class="wca">${cur?'<span class="here">إنت فيها هلّق</span>':`<button type="button" class="btn ink sm" data-openwin="${esc(w.id)}">افتحها</button>`}<button type="button" class="btn ghost sm" data-rename="${esc(w.id)}">غيّر الاسم</button></div></article>`}).join('')||'<p>لسا ما في نوافذ. أول ما تسجّل يوم بتنفتح «نافذة 1» لحالها.</p>'}</div>${acctHTML()}`}
 function acctHTML(){const u=window.__fb?.user;if(!u)return'';const n=OB.length;
   return `<div class="acct"><div class="lbl">نسخة احتياطية</div><p>ملف فيه كل الدفتر. احفظه أو ابعته لحالك على واتساب، وبترجّعه وقت ما بدك.</p><div class="rca"><button type="button" class="btn ghost" data-a="bkp">اعمل نسخة</button><label class="btn ghost">رجّع من نسخة<input type="file" id="rstFile" accept=".json,application/json" hidden></label></div>
-<div class="lbl">حسابك</div><p class="who" dir="ltr">${esc(u.email||u.name)}</p><p>كل حساب إله دفتر لحاله. على أي موبايل بتدخل بنفس الحساب، بتلاقي نفس الدفتر.</p><div class="rca"><button type="button" class="btn ghost" data-a="logout" style="color:var(--red)">${S.arm==='logout'?(n?'في '+n+' ما وصلوا النت وبيضيعوا. متأكد؟':'متأكد؟ اطلع'):'اطلع من الحساب'}</button></div><p class="ver">نسخة التطبيق: 1.1.0. الدفتر محمي بـ reCAPTCHA من Google.</p></div>`}
+<div class="lbl">حسابك</div><p class="who" dir="ltr">${esc(u.email||u.name)}</p><p>كل حساب إله دفتر لحاله. على أي موبايل بتدخل بنفس الحساب، بتلاقي نفس الدفتر.</p><div class="rca"><button type="button" class="btn ghost" data-a="logout" style="color:var(--red)">${S.arm==='logout'?(n?'في '+n+' ما وصلوا النت وبيضيعوا. متأكد؟':'متأكد؟ اطلع'):'اطلع من الحساب'}</button></div><p class="ver">نسخة التطبيق: 1.2.0. الدفتر محمي بـ reCAPTCHA من Google.</p></div>`}
 async function backup(){if(!S.dl||!window.__fb)return;toast('بجهّز النسخة…');
   try{const o=await window.__fb.exportAll();const blob=new Blob([JSON.stringify(o)],{type:'application/json'});const how=await S.dl.save({filename:'daftar-'+TODAY()+'.json',data:blob});if(how==='cancel'){$('#toast').hidden=true;return}toast(how==='shared'?'تمام':'انحفظت النسخة بالتنزيلات')}
   catch(e){toast('ما زبطت النسخة، جرّب كمان مرة')}}
@@ -872,6 +872,8 @@ function mic(){const D=S.dict;if(!D)return;if(D.active()){D.stop().catch(()=>{})
 /* ---------- actions ---------- */
 let tT;
 function toast(msg,undo){const el=$('#toast');el.innerHTML='<span>'+esc(msg)+'</span>'+(undo?'<button type="button" id="undoBtn">تراجع</button>':'');el.hidden=false;S.undo=undo||null;clearTimeout(tT);tT=setTimeout(()=>{el.hidden=true;S.undo=null},undo?6000:2600)}
+const deep=()=>!!S.sheet||!!S.wv||S.tab!=='today';let hIgn=false;
+function syncHist(){if(hIgn)return;try{const has=!!(history.state&&history.state.dft);if(deep()&&!has)history.pushState({dft:1},'');else if(!deep()&&has){hIgn=true;history.back()}}catch(e){hIgn=false}}
 function setTab(t){S.tab=t;S.arm=null;S.wv=null;render();window.scrollTo(0,0)}
 function wdayClick(b,sh){const d=b.dataset,r=sh.dr;if(!r)return false;
   if(d.ws!==undefined){r.s=+d.ws;if(!r.s)r.ot=0;renderSheet();return true}
@@ -1022,6 +1024,12 @@ document.addEventListener('change',e=>{const t=e.target;
   if(t.dataset.ai!==undefined&&sh.res){sh.res.acts[+t.dataset.ai].on=t.checked;renderSheet()}});
 document.addEventListener('toggle',e=>{const d=e.target;if(d.matches&&d.matches('details[data-k]')){if(d.open)S.open.add(d.dataset.k);else S.open.delete(d.dataset.k)}},true);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.sheet)act('close')});
+/* phone back button: close the open sheet, then the worker page, then go back to «اليوم»; only then leave the app */
+window.addEventListener('popstate',()=>{if(hIgn){hIgn=false;syncHist();return}
+  if(S.sheet){if(!(S.sheet.type==='ob'&&held().length))act('close')}
+  else if(S.wv)act('wvBack');
+  else if(S.tab!=='today')setTab('today');
+  syncHist()});
 window.addEventListener('online',()=>{OB.forEach(o=>{o.wait=0});pump();renderBand()});
 window.addEventListener('offline',()=>renderBand());
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){OB.forEach(o=>{o.wait=0});pump()}});
@@ -1044,7 +1052,7 @@ async function boot(){try{if(localStorage.getItem('daftar_fresh')==='1')S.winFre
 (window.__fbReady||Promise.resolve()).then(boot);
 }
 </script>
-<script type="module" src="fb.js?v=1.1.0"></script>
+<script type="module" src="fb.js?v=1.2.0"></script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
 </body>
 </html>
