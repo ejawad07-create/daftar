@@ -339,7 +339,6 @@ html.lock .toast{bottom:auto;top:calc(12px + env(safe-area-inset-top,0px))}
 .hg b{direction:ltr;unicode-bidi:isolate;font:600 25px/1 "Readex Pro",sans-serif}
 .hg [aria-pressed=true]{background:var(--sol);color:var(--solt)}
 .step .otv{width:auto;min-width:66px;text-align:center;font:600 16px "Readex Pro",sans-serif;background:var(--bg);text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--mute)}
-.outx{width:100%;border:0;background:transparent;text-align:start;min-height:44px}
 .w3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:6px}
 .w3 span small{display:block;font-weight:500}
 .tl{display:grid;gap:8px}
@@ -563,6 +562,8 @@ const hasAny=c=>!!(c.days||c.ot||c.adv.length||c.pur.length||c.pay.length||c.car
 function winWorkers(){const ids=new Set(activeW().map(w=>w.id));for(const k in S.days){const x=S.days[k];if(x.w)ids.add(x.w)}for(const t of S.tx)ids.add(t.w);return S.workers.filter(w=>ids.has(w.id)&&!S.gone.has(w.id)).sort(byAge)}
 function winRange(){const W=win(),t=TODAY();let a=W?.start||t,mx='';const see=d=>{if(!isD(d))return;if(d<a)a=d;if(d>mx)mx=d};for(const k in S.days)see(S.days[k].d);for(const x of S.tx)see(x.d);let b=W?.end||(W?.closed?(mx||a):(mx>t?mx:t));if(b<a)b=a;return{from:a,to:b}}
 const calc=(w,from,to)=>calcD(S.days,S.tx,w,from,to);
+/* an older version moved what was left into the next window. That pair is not counted anywhere: each window keeps its own */
+const moved=(t,W)=>t.k==='out'||t.k==='carry'&&!!W&&((+t.at>0&&+W.createdAt>0&&Math.abs(t.at-W.createdAt)<1500&&t.d===W.start&&/^من (?!قبل)/.test(t.n||''))||/^من نافذة \d+$/.test(t.n||'')||S.wins.some(w=>w.id!==W.id&&t.n==='من '+w.name));
 function sumOf(D,X){const T={lah:0,alei:0,net:0,pay:0,rem:0,n:0},ids=new Set();for(const k in D)if(D[k].w)ids.add(D[k].w);X.forEach(t=>ids.add(t.w));for(const id of ids){const c=calcD(D,X,id);if(!hasAny(c))continue;T.n++;T.lah+=c.lah;T.alei+=c.alei;T.net+=c.net;T.pay+=c.payS;T.rem+=c.rem}for(const k in T)T[k]=r2(T[k]);return T}
 function calcD(D,X,w,from,to){
   const inR=d=>(!from||d>=from)&&(!to||d<=to);
@@ -575,7 +576,7 @@ function calcD(D,X,w,from,to){
   r.alei=r.advS+r.purS+Math.max(-r.carry,0);
   r.net=r2(r.lah-r.alei);r.rem=r2(r.net-r.payS-r.out);
   return r}
-function winSummary(){const T={lah:0,alei:0,net:0,pay:0,rem:0,n:0};for(const w of winWorkers()){const c=calc(w.id);if(!hasAny(c))continue;T.n++;T.lah+=c.lah;T.alei+=c.alei;T.net+=c.net;T.pay+=c.payS;T.rem+=c.rem}for(const k in T)T[k]=r2(T[k]);const rg=winRange();return{...T,from:rg.from,to:rg.to}}
+function winSummary(){const T={lah:0,alei:0,net:0,pay:0,rem:0,n:0};for(const w of winWorkers()){const c=calc(w.id);if(!hasAny(c))continue;T.n++;T.lah+=c.lah;T.alei+=c.alei;T.net+=c.net;T.pay+=c.payS;T.rem+=c.rem}for(const k in T)T[k]=r2(T[k]);const rg=winRange();return{...T,from:rg.from,to:rg.to,v:2}}
 
 /* ---------- store: every change goes into an outbox kept on this phone, then out to the server ---------- */
 let unsubW=[];
@@ -600,12 +601,12 @@ let hush=0;function many(fn){hush++;try{fn()}finally{hush--;obSave();derive();pu
 let sumT=0,sumW='';
 const SQK='daftar_sumq';function sumQ(id,on){try{const l=JSON.parse(localStorage.getItem(SQK)||'[]'),h=l.includes(id);if(on===h)return;localStorage.setItem(SQK,JSON.stringify(on?[...l,id]:l.filter(x=>x!==id)))}catch(e){}}
 async function sumRest(){let l=[];try{l=JSON.parse(localStorage.getItem(SQK)||'[]')}catch(e){}if(!S.db||S.ro)return;
-  for(const W of S.wins.filter(w=>w.id!==S.winId&&(l.includes(w.id)||!w.summary)))try{const base='windows/'+W.id,[ds,xs]=await Promise.all([S.db.collection(base+'/days').get(),S.db.collection(base+'/tx').get()]);if(S.winId===W.id)continue;const D={},X=[];ds.docs.forEach(x=>{D[x.id]=x.data()});xs.docs.forEach(x=>X.push({id:x.id,...x.data()}));
+  for(const W of S.wins.filter(w=>w.id!==S.winId&&(l.includes(w.id)||w.summary?.v!==2)))try{const base='windows/'+W.id,[ds,xs]=await Promise.all([S.db.collection(base+'/days').get(),S.db.collection(base+'/tx').get()]);if(S.winId===W.id)continue;const D={},X=[];ds.docs.forEach(x=>{D[x.id]=x.data()});xs.docs.forEach(x=>{const t={id:x.id,...x.data()};if(!moved(t,W))X.push(t)});
       if(OB.some(o=>o.p.startsWith(base+'/')))continue;if(!Object.keys(D).length&&!X.length){sumQ(W.id,false);continue}
-      const t=TODAY();let a=W.start||t,mx='';[...Object.values(D),...X].forEach(x=>{if(!isD(x.d))return;if(x.d<a)a=x.d;if(x.d>mx)mx=x.d});let b=W.end||(W.closed?(mx||a):(mx>t?mx:t));if(b<a)b=a;const sm={...sumOf(D,X),from:a,to:b},o=W.summary||{};sumQ(W.id,false);
+      const t=TODAY();let a=W.start||t,mx='';[...Object.values(D),...X].forEach(x=>{if(!isD(x.d))return;if(x.d<a)a=x.d;if(x.d>mx)mx=x.d});let b=W.end||(W.closed?(mx||a):(mx>t?mx:t));if(b<a)b=a;const sm={...sumOf(D,X),from:a,to:b,v:2},o=W.summary||{};sumQ(W.id,false);
       if(!sumKeys.every(k=>o[k]===sm[k]))put(base,'mrg',{summary:sm,savedAt:Date.now()},'حفظ '+W.name,{...strip(W),summary:sm,savedAt:Date.now()},true)}catch(e){}}
 let healed={};function healSum(k,id){if(healed.id!==id)healed={id};if(healed.done)return;healed[k]=1;if(healed.d&&healed.t&&(win()?.summary||Object.keys(S.days).length||S.tx.length)){healed.done=1;sumW=id;clearTimeout(sumT);sumT=setTimeout(sumNow,2500)}}
-const sumKeys=['lah','alei','net','pay','rem','n','from','to'];
+const sumKeys=['v','lah','alei','net','pay','rem','n','from','to'];
 function sumNow(){clearTimeout(sumT);const W=win();if(!sumW||sumW!==S.winId||!W||!S.db||S.ro)return false;if(!S.ld.d||!S.ld.t){sumT=setTimeout(sumNow,2500);return false}
   sumW='';sumQ(W.id,false);const sm=winSummary(),o=W.summary||{};if(sumKeys.every(k=>o[k]===sm[k]))return false;put('windows/'+W.id,'mrg',{summary:sm,savedAt:Date.now()},'حفظ '+W.name,{...strip(W),summary:sm,savedAt:Date.now()},true);return true}
 function pump(){if(!S.db)return;for(const o of OB){if(o.hold||o.fly||o.sent)continue;send(o)}}
@@ -620,7 +621,7 @@ function derive(){
   S.workers=Object.entries(overlay('workers',SV.workers)).map(([id,v])=>({...v,id}));
   S.wins=Object.entries(overlay('windows',SV.windows)).map(([id,v])=>({...v,id}));
   const st=overlay('settings',SV.set?{app:SV.set}:{}).app||{};S.set={...DEF,...st,chips:{...(st.chips||{})},items:Array.isArray(st.items)?[...st.items]:[...DEF.items]};
-  if(S.winId){S.days=overlay('windows/'+S.winId+'/days',SV.days);S.tx=Object.entries(overlay('windows/'+S.winId+'/tx',SV.tx)).map(([id,v])=>({...v,id}))}
+  if(S.winId){S.days=overlay('windows/'+S.winId+'/days',SV.days);S.tx=Object.entries(overlay('windows/'+S.winId+'/tx',SV.tx)).map(([id,v])=>({...v,id})).filter(t=>!moved(t,win()))}
   if(held().length&&!S.obAsked&&S.gotW&&S.gotWin&&!S.sheet){S.obAsked=true;act('obGo')}
   render()}
 function onErr(e){S.err=e?.code||'unavailable';render()}
@@ -778,7 +779,7 @@ function receipt(w,c,from,to){const id=esc(w.id),L=(a,b,cls='')=>`<div class="rl
   if(c.carry<0)h+=grp('رصيد سابق عليه',c.carryL,w.id+'c',-1);
   h+=L('عليه',M(-c.alei),'sum m');
   h+=L(c.net<0?'الصافي عليه':'الصافي إله',M(c.net),'net');
-  if(c.pay.length||c.out){h+=grp('دفعات قبضها',c.pay,w.id+'y',-1);if(c.out)h+=`<button type="button" class="rl m outx" data-outx="${id}"><span>${S.arm==='out'+w.id?'متأكد؟ اكبس وبيرجع لهالنافذة':'انتقل للنافذة الجاية ↺'}</span>${M(-c.out)}</button>`;h+=L(c.rem<0?'الباقي عليه':'الباقي إله',M(c.rem),'net')}
+  if(c.pay.length||c.out){h+=grp('دفعات قبضها',c.pay,w.id+'y',-1);if(c.out)h+=L('انتقل للنافذة الجاية',M(-c.out),'m');h+=L(c.rem<0?'الباقي عليه':'الباقي إله',M(c.rem),'net')}
   const ph=waPhone(w.phone),txt=encodeURIComponent(rText(w,c,from,to));
   h+=`<div class="rca">${c.rem>0&&S.f.p!=='prev'?`<button type="button" class="btn yel" data-pay="${id}">${S.arm==='pay'+w.id?'متأكد؟ سلّمته '+esc(mt(c.rem)):'سلّمته الباقي'}</button>`:(c.rem===0&&(c.lah||c.alei||S.f.p==='last'))?'<span class="paid">✓ خالص</span>':''}${S.dl?`<button type="button" class="btn ghost" data-img="${id}">صورة للواتساب</button>`:''}<a class="btn ghost" href="https://wa.me/${ph}?text=${txt}" target="_blank" rel="noopener">نص واتساب</a><button type="button" class="btn ghost" data-copy="${id}">نسخ</button></div></article>`;
   return h}
@@ -942,7 +943,7 @@ async function delWorker(id){if(!canW())return;if(navigator.onLine===false){toas
     const jobs=[],sums=[];
     for(const{W,base,ds,xs}of per){const dd=ds.docs.filter(x=>x.data()?.w===id),xx=xs.docs.filter(x=>x.data()?.w===id);
       dd.forEach(x=>jobs.push(()=>S.db.doc(base+'/days/'+x.id).delete()));xx.forEach(x=>jobs.push(()=>S.db.doc(base+'/tx/'+x.id).delete()));
-      if((dd.length||xx.length)&&W.summary){const D={},X=[];ds.docs.forEach(x=>{const v=x.data();if(v&&v.w!==id)D[x.id]=v});xs.docs.forEach(x=>{const v=x.data();if(v&&v.w!==id)X.push({id:x.id,...v})});sums.push(()=>S.db.doc(base).update({summary:{...W.summary,...sumOf(D,X)}}))}}
+      if((dd.length||xx.length)&&W.summary){const D={},X=[];ds.docs.forEach(x=>{const v=x.data();if(v&&v.w!==id)D[x.id]=v});xs.docs.forEach(x=>{const v=x.data();if(v&&v.w!==id&&!moved(v,W))X.push({id:x.id,...v})});sums.push(()=>S.db.doc(base).update({summary:{...W.summary,...sumOf(D,X)}}))}}
     await pool(jobs);await pool(sums);await S.db.doc('workers/'+id).delete();S.gone.delete(id)}
   catch(e){S.gone.delete(id);render();toast('ما كمل حذف '+nm+'، جرّب كمان مرة')}}
 async function saveWorker(mode){const sh=S.sheet,name=(sh.name||'').trim();if(!name){toast('اكتب اسم العامل');return}
@@ -958,17 +959,15 @@ async function saveWorker(mode){const sh=S.sheet,name=(sh.name||'').trim();if(!n
 function shWins(){const l=[...S.wins].sort((a,b)=>(b.num||0)-(a.num||0));
   return `<h2>النوافذ</h2><p>كل نافذة إلها شغلها ومصاريها وحسابها لحال، وما بتختلط مع غيرها. بتنحفظ لحالها، وبتقدر تتنقّل بينهم وقت ما بدك.</p><button type="button" class="btn yel big" data-a="newWin">+ نافذة جديدة</button><button type="button" class="btn ghost" data-a="tot">مجموع وقت معين من كل النوافذ</button><div class="wins">${l.map(w=>{const cur=w.id===S.winId,sm=cur?winSummary():w.summary,rg=cur?winRange():{from:w.start||sm?.from,to:w.end||sm?.to};
     return `<article class="wc${cur?' cur':''}"><div class="wch"><b>${esc(w.name)}</b><span class="tag${w.closed?'':' open'}">${w.closed?'مسكّرة':'مفتوحة'}</span></div><small>من ${rg.from?esc(dmid(rg.from)):'…'}${rg.to?' لـ '+esc(dmid(rg.to)):''}</small>${sm?`<div class="wcs w3"><span><small>إلهم</small>${M(sm.lah||0)}</span><span><small>أخذوا</small>${M((sm.alei||0)+(sm.pay||0))}</span><span><small>${(sm.rem||0)<0?'عليهم':'الباقي'}</small>${M(Math.abs(sm.rem||0))}</span></div>`:'<small>لسا ما فيها حسابات محسوبة، افتحها وبيطلع مجموعها</small>'}<small class="sv">${OB.some(o=>o.p.startsWith('windows/'+w.id))?'محفوظة على الموبايل، وبتنبعت لما يرجع النت':'✓ محفوظة'}</small><div class="wca">${cur?'<span class="here">إنت فيها هلّق</span>':`<button type="button" class="btn ink sm" data-openwin="${esc(w.id)}">افتحها</button>`}<button type="button" class="btn ghost sm" data-rename="${esc(w.id)}">غيّر الاسم</button></div></article>`}).join('')||'<p>لسا ما في نوافذ. أول ما تسجّل يوم بتنفتح «نافذة 1» لحالها.</p>'}</div>${acctHTML()}`}
-/* reads every window, changes nothing. Money that was only moved from one window to the next is not counted twice */
+/* reads every window, changes nothing. */
 let totN=0;
 async function openTot(){if(!S.db||!S.wins.length){toast('لسا ما في نوافذ');return}const W=win(),b=S.sheet;openSheet({type:'tot',from:W?.start||TODAY(),to:TODAY(),L:null,back:b||null});totLoad()}
 async function totLoad(){const sh=S.sheet,my=++totN;if(!sh||sh.type!=='tot')return;sh.err='';sh.L=null;renderSheet();
   try{const L=await Promise.all([...S.wins].sort((a,b)=>(a.num||0)-(b.num||0)).map(async W=>{if(W.id===S.winId&&S.ld.d&&S.ld.t)return{W,D:{...S.days},X:[...S.tx]};
-      const p='windows/'+W.id,[ds,xs]=await Promise.all([S.db.collection(p+'/days').get(),S.db.collection(p+'/tx').get()]),D={},X=[];ds.docs.forEach(x=>{D[x.id]=x.data()});xs.docs.forEach(x=>X.push({id:x.id,...x.data()}));return{W,D,X}}));
+      const p='windows/'+W.id,[ds,xs]=await Promise.all([S.db.collection(p+'/days').get(),S.db.collection(p+'/tx').get()]),D={},X=[];ds.docs.forEach(x=>{D[x.id]=x.data()});xs.docs.forEach(x=>{const t={id:x.id,...x.data()};if(!moved(t,W))X.push(t)});return{W,D,X}}));
     if(my!==totN||S.sheet!==sh)return;sh.L=L}catch(e){if(my!==totN||S.sheet!==sh)return;sh.err='ما قدرت أقرأ كل النوافذ. تأكد من النت وجرّب كمان مرة.'}renderSheet()}
-function totOf(sh){const inR=d=>d>=sh.from&&d<=sh.to,wins=[],D={},X=[],skip=new Set(),outs=[];
-  sh.L.forEach((o,i)=>o.X.forEach(t=>{if(t.k==='out')outs.push({i,t})}));
-  outs.forEach(({i,t})=>{for(const[j,o]of sh.L.entries()){if(j===i)continue;const m=o.X.find(c=>c.k==='carry'&&c.w===t.w&&+c.a===+t.a&&String(c.n||'')==='من '+sh.L[i].W.name&&!skip.has(j+c.id));if(m){skip.add(i+t.id);skip.add(j+m.id);break}}});
-  sh.L.forEach((o,i)=>{const d1={},x1=[];for(const k in o.D)if(o.D[k].w&&inR(o.D[k].d))D[i+'|'+k]=d1[k]=o.D[k];o.X.forEach(t=>{if(inR(t.d)&&!skip.has(i+t.id)){x1.push(t);X.push(t)}});const T=sumOf(d1,x1);if(T.n)wins.push({W:o.W,T})});
+function totOf(sh){const inR=d=>d>=sh.from&&d<=sh.to,wins=[],D={},X=[];
+  sh.L.forEach((o,i)=>{const d1={},x1=[];for(const k in o.D)if(o.D[k].w&&inR(o.D[k].d))D[i+'|'+k]=d1[k]=o.D[k];o.X.forEach(t=>{if(inR(t.d)){x1.push(t);X.push(t)}});const T=sumOf(d1,x1);if(T.n)wins.push({W:o.W,T})});
   const items=S.workers.map(w=>({w,c:calcD(D,X,w.id)})).filter(o=>hasAny(o.c)).sort((a,b)=>byAge(a.w,b.w)),T=sumOf(D,X);return{wins,items,T}}
 function shTot(sh){let h=`<h2>مجموع وقت معين</h2><p>من كل النوافذ مع بعض. هاد للحساب بس، ما بيغيّر ولا إشي بالنوافذ.</p><div class="dates"><label>من<input class="inp" type="date" data-f="from" value="${sh.from}"></label><label>لـ<input class="inp" type="date" data-f="to" value="${sh.to}"></label></div>`;
   if(sh.err)return h+`<div class="warn">${esc(sh.err)}</div><button type="button" class="btn ink" data-a="totRe">جرّب كمان مرة</button>`;
@@ -982,7 +981,7 @@ function shTot(sh){let h=`<h2>مجموع وقت معين</h2><p>من كل الن
   return h+`<div class="sfoot two">${S.dl?'<button type="button" class="btn yel big" data-a="totImg">صورة</button>':''}<a class="btn ghost big" href="https://wa.me/?text=${txt}" target="_blank" rel="noopener">نص واتساب</a></div>`}
 function acctHTML(){const u=window.__fb?.user;if(!u)return'';const n=OB.length;
   return `<div class="acct"><div class="lbl">نسخة احتياطية</div><p>ملف فيه كل الدفتر. احفظه أو ابعته لحالك على واتساب، وبترجّعه وقت ما بدك.</p><div class="rca"><button type="button" class="btn ghost" data-a="bkp">اعمل نسخة</button><label class="btn ghost">رجّع من نسخة<input type="file" id="rstFile" accept=".json,application/json" hidden></label></div>
-<div class="lbl">حسابك</div><p class="who" dir="ltr">${esc(u.email||u.name)}</p><p>كل حساب إله دفتر لحاله. على أي موبايل بتدخل بنفس الحساب، بتلاقي نفس الدفتر.</p><div class="rca"><button type="button" class="btn ghost" data-a="logout" style="color:var(--red)">${S.arm==='logout'?(n?'في '+n+' ما وصلوا النت وبيضيعوا. متأكد؟':'متأكد؟ اطلع'):'اطلع من الحساب'}</button></div><p class="ver">نسخة التطبيق: 1.3.4. الدفتر محمي بـ reCAPTCHA من Google.</p></div>`}
+<div class="lbl">حسابك</div><p class="who" dir="ltr">${esc(u.email||u.name)}</p><p>كل حساب إله دفتر لحاله. على أي موبايل بتدخل بنفس الحساب، بتلاقي نفس الدفتر.</p><div class="rca"><button type="button" class="btn ghost" data-a="logout" style="color:var(--red)">${S.arm==='logout'?(n?'في '+n+' ما وصلوا النت وبيضيعوا. متأكد؟':'متأكد؟ اطلع'):'اطلع من الحساب'}</button></div><p class="ver">نسخة التطبيق: 1.3.5. الدفتر محمي بـ reCAPTCHA من Google.</p></div>`}
 async function backup(){if(!S.dl||!window.__fb)return;toast('بجهّز النسخة…');
   try{const o=await window.__fb.exportAll();const blob=new Blob([JSON.stringify(o)],{type:'application/json'});const how=await S.dl.save({filename:'daftar-'+TODAY()+'.json',data:blob});if(how==='cancel'){$('#toast').hidden=true;return}toast(how==='shared'?'تمام':'انحفظت النسخة بالتنزيلات')}
   catch(e){toast('ما زبطت النسخة، جرّب كمان مرة')}}
@@ -1270,7 +1269,6 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,[data-a]'
     if(d.openwin){const o=win();openWin(d.openwin);closeSheet();setTab('today');toast((o?'«'+o.name+'» محفوظة ✓ ':'')+'فتحت «'+(win()?.name||'')+'»');return}
     if(d.rename){const w=S.wins.find(x=>x.id===d.rename);openSheet({type:'rename',id:d.rename,name:w?.name||''});return}}
   if(d.who){S.f.who=d.who;S.arm=null;render();return}
-  if(d.outx){if(!canEdit())return;if(S.arm!=='out'+d.outx){S.arm='out'+d.outx;render();return}S.arm=null;const L=S.tx.filter(t=>t.w===d.outx&&t.k==='out').map(t=>({id:t.id,o:strip(t)})),wid=S.winId;many(()=>L.forEach(t=>delTx(t.id)));toast('رجع الباقي لهالنافذة ✓',()=>many(()=>L.forEach(t=>put('windows/'+wid+'/tx/'+t.id,'set',t.o,'تراجع'))));return}
   if(d.pre){const t=TODAY();S.f.p=['last','prev'].includes(d.pre)?d.pre:'';if(S.f.p){S.f.from=S.f.to='';render();return}S.f.from=d.pre==='all'?'':d.pre==='week'?add(t,-6):t;S.f.to=d.pre==='all'?'':t;render();return}
   if(d.pay){payClick(d.pay);return}
   if(d.copy){const w=wk(d.copy);if(w){const o=perOne(w);copy(rText(w,o.c,o.F,o.T))}return}
@@ -1325,7 +1323,7 @@ async function boot(){try{if(localStorage.getItem('daftar_fresh')==='1')S.winFre
 (window.__fbReady||Promise.resolve()).then(boot);
 }
 </script>
-<script type="module" src="fb.js?v=1.3.4"></script>
+<script type="module" src="fb.js?v=1.3.5"></script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
 </body>
 </html>
