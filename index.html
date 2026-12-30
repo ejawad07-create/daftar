@@ -339,6 +339,7 @@ html.lock .toast{bottom:auto;top:calc(12px + env(safe-area-inset-top,0px))}
 .hg b{direction:ltr;unicode-bidi:isolate;font:600 25px/1 "Readex Pro",sans-serif}
 .hg [aria-pressed=true]{background:var(--sol);color:var(--solt)}
 .step .otv{width:auto;min-width:66px;text-align:center;font:600 16px "Readex Pro",sans-serif;background:var(--bg);text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--mute)}
+.outx{width:100%;border:0;background:transparent;text-align:start;min-height:44px}
 .w3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:6px}
 .w3 span small{display:block;font-weight:500}
 .tl{display:grid;gap:8px}
@@ -777,7 +778,7 @@ function receipt(w,c,from,to){const id=esc(w.id),L=(a,b,cls='')=>`<div class="rl
   if(c.carry<0)h+=grp('رصيد سابق عليه',c.carryL,w.id+'c',-1);
   h+=L('عليه',M(-c.alei),'sum m');
   h+=L(c.net<0?'الصافي عليه':'الصافي إله',M(c.net),'net');
-  if(c.pay.length||c.out){h+=grp('دفعات قبضها',c.pay,w.id+'y',-1);if(c.out)h+=L('انتقل للنافذة الجاية',M(-c.out),'m');h+=L(c.rem<0?'الباقي عليه':'الباقي إله',M(c.rem),'net')}
+  if(c.pay.length||c.out){h+=grp('دفعات قبضها',c.pay,w.id+'y',-1);if(c.out)h+=`<button type="button" class="rl m outx" data-outx="${id}"><span>${S.arm==='out'+w.id?'متأكد؟ اكبس وبيرجع لهالنافذة':'انتقل للنافذة الجاية ↺'}</span>${M(-c.out)}</button>`;h+=L(c.rem<0?'الباقي عليه':'الباقي إله',M(c.rem),'net')}
   const ph=waPhone(w.phone),txt=encodeURIComponent(rText(w,c,from,to));
   h+=`<div class="rca">${c.rem>0&&S.f.p!=='prev'?`<button type="button" class="btn yel" data-pay="${id}">${S.arm==='pay'+w.id?'متأكد؟ سلّمته '+esc(mt(c.rem)):'سلّمته الباقي'}</button>`:(c.rem===0&&(c.lah||c.alei||S.f.p==='last'))?'<span class="paid">✓ خالص</span>':''}${S.dl?`<button type="button" class="btn ghost" data-img="${id}">صورة للواتساب</button>`:''}<a class="btn ghost" href="https://wa.me/${ph}?text=${txt}" target="_blank" rel="noopener">نص واتساب</a><button type="button" class="btn ghost" data-copy="${id}">نسخ</button></div></article>`;
   return h}
@@ -981,7 +982,7 @@ function shTot(sh){let h=`<h2>مجموع وقت معين</h2><p>من كل الن
   return h+`<div class="sfoot two">${S.dl?'<button type="button" class="btn yel big" data-a="totImg">صورة</button>':''}<a class="btn ghost big" href="https://wa.me/?text=${txt}" target="_blank" rel="noopener">نص واتساب</a></div>`}
 function acctHTML(){const u=window.__fb?.user;if(!u)return'';const n=OB.length;
   return `<div class="acct"><div class="lbl">نسخة احتياطية</div><p>ملف فيه كل الدفتر. احفظه أو ابعته لحالك على واتساب، وبترجّعه وقت ما بدك.</p><div class="rca"><button type="button" class="btn ghost" data-a="bkp">اعمل نسخة</button><label class="btn ghost">رجّع من نسخة<input type="file" id="rstFile" accept=".json,application/json" hidden></label></div>
-<div class="lbl">حسابك</div><p class="who" dir="ltr">${esc(u.email||u.name)}</p><p>كل حساب إله دفتر لحاله. على أي موبايل بتدخل بنفس الحساب، بتلاقي نفس الدفتر.</p><div class="rca"><button type="button" class="btn ghost" data-a="logout" style="color:var(--red)">${S.arm==='logout'?(n?'في '+n+' ما وصلوا النت وبيضيعوا. متأكد؟':'متأكد؟ اطلع'):'اطلع من الحساب'}</button></div><p class="ver">نسخة التطبيق: 1.3.3. الدفتر محمي بـ reCAPTCHA من Google.</p></div>`}
+<div class="lbl">حسابك</div><p class="who" dir="ltr">${esc(u.email||u.name)}</p><p>كل حساب إله دفتر لحاله. على أي موبايل بتدخل بنفس الحساب، بتلاقي نفس الدفتر.</p><div class="rca"><button type="button" class="btn ghost" data-a="logout" style="color:var(--red)">${S.arm==='logout'?(n?'في '+n+' ما وصلوا النت وبيضيعوا. متأكد؟':'متأكد؟ اطلع'):'اطلع من الحساب'}</button></div><p class="ver">نسخة التطبيق: 1.3.4. الدفتر محمي بـ reCAPTCHA من Google.</p></div>`}
 async function backup(){if(!S.dl||!window.__fb)return;toast('بجهّز النسخة…');
   try{const o=await window.__fb.exportAll();const blob=new Blob([JSON.stringify(o)],{type:'application/json'});const how=await S.dl.save({filename:'daftar-'+TODAY()+'.json',data:blob});if(how==='cancel'){$('#toast').hidden=true;return}toast(how==='shared'?'تمام':'انحفظت النسخة بالتنزيلات')}
   catch(e){toast('ما زبطت النسخة، جرّب كمان مرة')}}
@@ -990,15 +991,13 @@ async function rstGo(){const sh=S.sheet;if(!sh||sh.type!=='rst'||sh.busy)return;
   sh.busy='بنرجّع…';renderSheet();
   try{const n=await window.__fb.importAll(sh.data,(d,t)=>{if(S.sheet===sh){sh.busy='بنرجّع… '+d+' من '+t;renderSheet()}});if(S.sheet===sh)closeSheet();toast('رجعوا كلهم ('+n+')');S.winId=null;pickWin()}
   catch(e){if(S.sheet===sh){sh.busy='';renderSheet()}toast(e?.code==='offline'?'بدها نت':'ما زبط، جرّب كمان مرة')}}
-function openNew(){const W=win();const num=Math.max(0,...S.wins.map(w=>+w.num||0))+1;openSheet({type:'newwin',name:'نافذة '+num,start:TODAY(),carry:false,close:!!W&&!W.closed})}
-function shNew(sh){const W=win();const rows=W?winWorkers().map(w=>({w,r:calc(w.id).rem})).filter(o=>o.r):[];
-  return `<h2>نافذة جديدة</h2><label class="fl">الاسم<input class="inp" data-f="name" value="${esc(sh.name)}" autocomplete="off"></label><label class="fl">بتبلّش من<input class="inp" type="date" data-f="start" value="${sh.start}"></label>${W&&!W.closed?`<label class="ck"><input type="checkbox" data-ck="close"${sh.close?' checked':''}><span>سكّر «${esc(W.name)}» وخلّيها محفوظة بالقائمة</span></label>`:''}${rows.length?`<label class="ck"><input type="checkbox" data-ck="carry"${sh.carry?' checked':''}><span>انقل الباقي للنافذة الجديدة<small class="ckl">إذا ما حطيت إشارة، كل نافذة بتضل بحسابها لحال، وهالباقي بيضل بـ «${esc(W.name)}».</small></span></label><div class="carry">${rows.map(o=>`<div class="rl"><span>${esc(o.w.name)}: ${o.r<0?'عليه':'إله'}</span>${M(o.r)}</div>`).join('')}</div>`:''}<div class="sfoot"><button type="button" class="btn yel big" data-a="createWin">افتح النافذة</button></div>`}
+function openNew(){const W=win();const num=Math.max(0,...S.wins.map(w=>+w.num||0))+1;openSheet({type:'newwin',name:'نافذة '+num,start:TODAY(),close:!!W&&!W.closed})}
+function shNew(sh){const W=win();
+  return `<h2>نافذة جديدة</h2><p>حسابها بيبلّش من صفر، من يوم ما تفتحها. النافذة القديمة بتضل بحسابها لحال.</p><label class="fl">الاسم<input class="inp" data-f="name" value="${esc(sh.name)}" autocomplete="off"></label><label class="fl">بتبلّش من<input class="inp" type="date" data-f="start" value="${sh.start}"></label>${W&&!W.closed?`<label class="ck"><input type="checkbox" data-ck="close"${sh.close?' checked':''}><span>سكّر «${esc(W.name)}» وخلّيها محفوظة بالقائمة</span></label>`:''}<div class="sfoot"><button type="button" class="btn yel big" data-a="createWin">افتح النافذة</button></div>`}
 function createWin(){if(!canW())return;const sh=S.sheet,old=win(),name=(sh.name||'').trim().slice(0,40)||'نافذة',start=isD(sh.start)?sh.start:TODAY();
-  const rows=old?winWorkers().map(w=>({w,r:calc(w.id).rem})).filter(o=>o.r):[];const sum=old?winSummary():null,rg=old?winRange():null;closeSheet();
+  const sum=old?winSummary():null,rg=old?winRange():null;closeSheet();
   const num=Math.max(0,...S.wins.map(w=>+w.num||0))+1,id=newId('windows');
   put('windows/'+id,'set',{name,num,start,closed:false,createdAt:Date.now()},'نافذة جديدة: '+name);
-  if(old&&sh.carry&&rows.length){for(const o of rows){put('windows/'+id+'/tx/'+newId('windows/'+id+'/tx'),'set',{w:o.w.id,d:start,k:'carry',a:o.r,n:'من '+old.name,at:Date.now()},'رصيد سابق لـ '+o.w.name);
-      put('windows/'+old.id+'/tx/'+newId('windows/'+old.id+'/tx'),'set',{w:o.w.id,d:rg.to,k:'out',a:o.r,n:'انتقل لـ '+name,at:Date.now()},'نقل باقي '+o.w.name)}sum.rem=0}
   if(old){const ch=sh.close&&!old.closed?{closed:true,end:rg.to,summary:sum}:{summary:sum};put('windows/'+old.id,'mrg',ch,(ch.closed?'تسكير ':'ملخص ')+old.name,{...strip(old),...ch})}
   openWin(id);S.trail=[];S.tab='today';S.wv=null;setMd('edit');render();toast('انفتحت «'+name+'»')}
 function shOb(sh){const h=held(),live=OB.filter(o=>!o.hold),list=h.length?h:live,off=navigator.onLine===false;
@@ -1271,6 +1270,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,[data-a]'
     if(d.openwin){const o=win();openWin(d.openwin);closeSheet();setTab('today');toast((o?'«'+o.name+'» محفوظة ✓ ':'')+'فتحت «'+(win()?.name||'')+'»');return}
     if(d.rename){const w=S.wins.find(x=>x.id===d.rename);openSheet({type:'rename',id:d.rename,name:w?.name||''});return}}
   if(d.who){S.f.who=d.who;S.arm=null;render();return}
+  if(d.outx){if(!canEdit())return;if(S.arm!=='out'+d.outx){S.arm='out'+d.outx;render();return}S.arm=null;const L=S.tx.filter(t=>t.w===d.outx&&t.k==='out').map(t=>({id:t.id,o:strip(t)})),wid=S.winId;many(()=>L.forEach(t=>delTx(t.id)));toast('رجع الباقي لهالنافذة ✓',()=>many(()=>L.forEach(t=>put('windows/'+wid+'/tx/'+t.id,'set',t.o,'تراجع'))));return}
   if(d.pre){const t=TODAY();S.f.p=['last','prev'].includes(d.pre)?d.pre:'';if(S.f.p){S.f.from=S.f.to='';render();return}S.f.from=d.pre==='all'?'':d.pre==='week'?add(t,-6):t;S.f.to=d.pre==='all'?'':t;render();return}
   if(d.pay){payClick(d.pay);return}
   if(d.copy){const w=wk(d.copy);if(w){const o=perOne(w);copy(rText(w,o.c,o.F,o.T))}return}
@@ -1325,7 +1325,7 @@ async function boot(){try{if(localStorage.getItem('daftar_fresh')==='1')S.winFre
 (window.__fbReady||Promise.resolve()).then(boot);
 }
 </script>
-<script type="module" src="fb.js?v=1.3.3"></script>
+<script type="module" src="fb.js?v=1.3.4"></script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
 </body>
 </html>
